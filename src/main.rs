@@ -1,6 +1,7 @@
 use sha2::{Digest, Sha256};
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use std::fmt;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Transaction {
@@ -25,6 +26,67 @@ impl Transaction {
         let mut hasher = Sha256::new();
         hasher.update(data.as_bytes());
         hex::encode(hasher.finalize())
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct Block {
+    pub index: u64,
+    pub timestamp: DateTime<Utc>,
+    pub transactions: Vec<Transaction>,
+    pub previous_hash: String,
+    pub hash: String,
+    pub nonce: u64,
+}
+
+impl Block {
+    pub fn new(index: u64, transactions: Vec<Transaction>, previous_hash: String) -> Self {
+        let mut block = Block {
+            index,
+            timestamp: Utc::now(),
+            transactions,
+            previous_hash,
+            hash: String::new(),
+            nonce: 0,
+        };
+        block.hash = block.calculate_hash();
+        block
+    }
+
+    pub fn calculate_hash(&self) -> String {
+        let transactions_hash = self.transactions
+            .iter()
+            .map(|t| t.calculate_hash())
+            .collect::<Vec<String>>()
+            .join("");
+        
+        let data = format!(
+            "{}{}{}{}{}",
+            self.index,
+            self.timestamp,
+            transactions_hash,
+            self.previous_hash,
+            self.nonce
+        );
+        
+        let mut hasher = Sha256::new();
+        hasher.update(data.as_bytes());
+        hex::encode(hasher.finalize())
+    }
+}
+
+impl fmt::Display for Block {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "Block #{}\nTimestamp: {}\nPrevious Hash: {}\nHash: {}\nNonce: {}\nTransactions: {}\n",
+            self.index,
+            self.timestamp,
+            self.previous_hash,
+            self.hash,
+            self.nonce,
+            self.transactions.len()
+        )
     }
 }
 
