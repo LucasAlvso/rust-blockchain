@@ -73,6 +73,24 @@ impl Block {
         hasher.update(data.as_bytes());
         hex::encode(hasher.finalize())
     }
+
+    pub fn mine_block(&mut self, difficulty: usize) {
+        let target = "0".repeat(difficulty);
+        
+        println!("Mining block {}...", self.index);
+        let start_time = std::time::Instant::now();
+        
+        while &self.hash[..difficulty] != target {
+            self.nonce += 1;
+            self.hash = self.calculate_hash();
+        }
+        
+        let duration = start_time.elapsed();
+        println!(
+            "Block {} mined in {:?} with nonce: {} and hash: {}",
+            self.index, duration, self.nonce, self.hash
+        );
+    }
 }
 
 impl fmt::Display for Block {
