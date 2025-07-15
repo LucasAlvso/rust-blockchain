@@ -108,18 +108,117 @@ impl fmt::Display for Block {
     }
 }
 
+#[derive(Serialize, Deserialize, Debug)]
+pub struct Blockchain {
+    pub chain: Vec<Block>,
+    pub difficulty: usize,
+    pub pending_transactions: Vec<Transaction>,
+    pub mining_reward: f64,
+}
+
+impl Blockchain {
+    pub fn new() -> Self {
+        let mut blockchain = Blockchain {
+            chain: Vec::new(),
+            difficulty: 4, // Number of leading zeros required
+            pending_transactions: Vec::new(),
+            mining_reward: 100.0,
+        };
+        
+        // Create genesis block
+        blockchain.create_genesis_block();
+        blockchain
+    }
+
+    fn create_genesis_block(&mut self) {
+        let genesis_transaction = Transaction::new(
+            "genesis".to_string(),
+            "genesis".to_string(),
+            0.0,
+        );
+        
+        let mut genesis_block = Block::new(0, vec![genesis_transaction], "0".to_string());
+        genesis_block.mine_block(self.difficulty);
+        self.chain.push(genesis_block);
+    }
+
+    pub fn get_latest_block(&self) -> &Block {
+        self.chain.last().unwrap()
+    }
+
+    pub fn add_transaction(&mut self, transaction: Transaction) {
+        self.pending_transactions.push(transaction);
+    }
+
+    pub fn mine_pending_transactions(&mut self, mining_reward_address: String) {
+        // Add mining reward transaction
+        let reward_transaction = Transaction::new(
+            "system".to_string(),
+            mining_reward_address,
+            self.mining_reward,
+        );
+        self.pending_transactions.push(reward_transaction);
+
+        let mut block = Block::new(
+            self.chain.len() as u64,
+            self.pending_transactions.clone(),
+            self.get_latest_block().hash.clone(),
+        );
+
+        block.mine_block(self.difficulty);
+        self.chain.push(block);
+        self.pending_transactions.clear();
+    }
+
+    pub fn is_chain_valid(&self) -> bool {
+        for i in 1..self.chain.len() {
+            let current_block = &self.chain[i];
+            let previous_block = &self.chain[i - 1];
+
+            // Check if current block's hash is valid
+            if current_block.hash != current_block.calculate_hash() {
+                println!("Invalid hash at block {}", i);
+                return false;
+            }
+
+            // Check if current block points to previous block
+            if current_block.previous_hash != previous_block.hash {
+                println!("Invalid previous hash at block {}", i);
+                return false;
+            }
+
+            // Check if block is properly mined
+            let target = "0".repeat(self.difficulty);
+            if &current_block.hash[..self.difficulty] != target {
+                println!("Block {} not properly mined", i);
+                return false;
+            }
+        }
+
+        true
+    }
+}
+
 fn main() {
-    println!("🔗 Simple Blockchain - Transaction System");
+    println!("🔗 Simple Blockchain - Basic Implementation");
     
-    // Test transaction creation and hashing
-    let tx = Transaction::new(
+    // Create a new blockchain
+    let mut blockchain = Blockchain::new();
+    
+    println!("Genesis block created!");
+    println!("Blockchain valid: {}", blockchain.is_chain_valid());
+    
+    // Add some transactions
+    println!("\nAdding transactions...");
+    blockchain.add_transaction(Transaction::new(
         "Alice".to_string(),
         "Bob".to_string(),
         50.0,
-    );
+    ));
     
-    println!("Transaction created:");
-    println!("From: {} -> To: {}", tx.from, tx.to);
-    println!("Amount: {}", tx.amount);
-    println!("Hash: {}", tx.calculate_hash());
+    // Mine a block
+    println!("\nMining block 1...");
+    blockchain.mine_pending_transactions("Miner1".to_string());
+    
+    println!("Blockchain valid: {}", blockchain.is_chain_valid());
 }
