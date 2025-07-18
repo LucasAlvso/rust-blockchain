@@ -170,6 +170,23 @@ impl Blockchain {
         self.pending_transactions.clear();
     }
 
+    pub fn get_balance(&self, address: &str) -> f64 {
+        let mut balance = 0.0;
+
+        for block in &self.chain {
+            for transaction in &block.transactions {
+                if transaction.from == address {
+                    balance -= transaction.amount;
+                }
+                if transaction.to == address {
+                    balance += transaction.amount;
+                }
+            }
+        }
+
+        balance
+    }
+
     pub fn is_chain_valid(&self) -> bool {
         for i in 1..self.chain.len() {
             let current_block = &self.chain[i];
