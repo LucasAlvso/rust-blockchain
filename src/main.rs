@@ -229,16 +229,11 @@ impl Blockchain {
 }
 
 fn main() {
-    println!("🔗 Simple Blockchain Implementation in Rust");
-    println!("==========================================\n");
-
-    // Create a new blockchain
     let mut blockchain = Blockchain::new();
 
     println!("Genesis block created!");
     println!("Blockchain valid: {}\n", blockchain.is_chain_valid());
 
-    // Add some transactions
     println!("Adding transactions...");
     blockchain.add_transaction(Transaction::new(
         "Alice".to_string(),
@@ -251,11 +246,9 @@ fn main() {
         25.0,
     ));
 
-    // Mine a block
     println!("\nMining block 1...");
     blockchain.mine_pending_transactions("Miner1".to_string());
 
-    // Add more transactions
     blockchain.add_transaction(Transaction::new(
         "Charlie".to_string(),
         "Alice".to_string(),
@@ -267,22 +260,17 @@ fn main() {
         5.0,
     ));
 
-    // Mine another block
     println!("\nMining block 2...");
     blockchain.mine_pending_transactions("Miner2".to_string());
 
-    // Display the blockchain
     blockchain.print_blockchain();
 
-    // Check balances
-    println!("\n=== BALANCES ===");
     println!("Alice: {}", blockchain.get_balance("Alice"));
     println!("Bob: {}", blockchain.get_balance("Bob"));
     println!("Charlie: {}", blockchain.get_balance("Charlie"));
     println!("Miner1: {}", blockchain.get_balance("Miner1"));
     println!("Miner2: {}", blockchain.get_balance("Miner2"));
 
-    // Validate the blockchain
     println!("\n=== VALIDATION ===");
     println!("Blockchain valid: {}", blockchain.is_chain_valid());
 
